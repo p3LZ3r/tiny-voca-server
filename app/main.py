@@ -8,6 +8,7 @@ Rakazo's "Self-hosted" voice provider (provider id: openai-compatible) calls:
 """
 from __future__ import annotations
 
+import hmac
 import io
 import os
 import subprocess
@@ -15,7 +16,7 @@ import threading
 import wave
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
@@ -34,6 +35,25 @@ VOICES = [
 VOICE_IDS = [v["id"] for v in VOICES]
 
 app = FastAPI(title="tiny-voca-de")
+
+API_KEY = os.environ.get("TINY_VOCA_API_KEY", "").strip()
+
+
+@app.middleware("http")
+async def _auth(request: Request, call_next):
+    """When TINY_VOCA_API_KEY is set, every route except /health needs it as a Bearer token."""
+    if API_KEY and request.url.path != "/health":
+        given = request.headers.get("authorization", "")
+        alt = request.headers.get("x-api-key", "")
+        ok = hmac.compare_digest(given, f"Bearer {API_KEY}")
+        if not ok and alt:
+            ok = hmac.compare_digest(alt, API_KEY)
+        if not ok:
+            return JSONResponse(
+                status_code=401,
+                content={"error": {"message": "Invalid API key", "type": "authentication_error"}},
+            )
+    return await call_next(request)
 
 
 def _wav(samples) -> bytes:

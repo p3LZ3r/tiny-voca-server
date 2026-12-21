@@ -25,3 +25,9 @@ curl -s http://localhost:8000/v1/audio/speech -H 'content-type: application/json
 
 Model files come from the tiny-voca-de release `v0.2.0` (`tiny-voca-de.onnx` + `tiny-voca-de.json`).
 Bump `TINY_VOCA_TAG` to move to another release.
+
+## API key
+
+Set `TINY_VOCA_API_KEY` to require `Authorization: Bearer <key>` (or `x-api-key`) on every route except
+`/health`. Leave it unset and the server answers unauthenticated. In Rakazo put the same key into the
+voice connection's **API key** field.
